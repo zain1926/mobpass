@@ -144,9 +144,9 @@ button.secondary{padding:13px 16px;border:1px solid rgba(255,255,255,.1);backgro
     <section class="grid">
       <div class="card metric"><small>Storage</small><strong id="storage">—</strong></div>
       <div class="card metric"><small>Password Type</small><strong id="type">—</strong></div>
-      <div class="card metric"><small>Length</small><strong id="length">—</strong></div>
+      <div class="card metric"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><small style="margin:0">Password Length</small><strong id="length" class="green" style="font-size:18px">—</strong></div><div id="contains" style="margin-top:9px;color:#fffcfcfc;font-size:12px;line-height:1.35;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div></div>
       <div class="card metric"><small>Required Time</small><strong id="time">—</strong></div>
-      <div class="card metric"><small>Service Rate</small><strong id="rateUSD" class="green">$ —</strong><div id="ratePKR" style="margin-top:6px;color:#829a93;font-size:12px">PKR —</div><div style="margin-top:7px;color:#536c65;font-size:8px;line-height:1.4">Daily currency rate ke hisab se rate up/down ho sakta hai.</div></div>
+      <div class="card metric"><small>Service Rate</small><strong id="rateUSD" class="green">$ —</strong><div id="ratePKR" style="margin-top:6px;color:#fafafa;font-size:12px">PKR —</div><div style="margin-top:7px;color:#e3e5e5;font-size:8px;line-height:1.4">The rate may go up/down depending on the daily currency rate.</div></div>
     </section>
 
     <section class="details">
@@ -184,8 +184,11 @@ button.secondary{padding:13px 16px;border:1px solid rgba(255,255,255,.1);backgro
           </select>
         </div>
         <div class="field">
-          <label>Password Length</label>
-          <input id="fLength" type="text" placeholder="e.g. 4 digits / 8 chars / 9 nodes" required>
+          <label>Password Length &amp; Containing</label>
+          <div style="display:grid;grid-template-columns:.7fr 1.3fr;gap:8px">
+            <input id="fLength" type="text" placeholder="Length" required>
+            <input id="fContains" type="text" placeholder="Numbers / Alphabet / Special Char" required>
+          </div>
         </div>
         <div class="field">
           <label>Required Time</label>
@@ -228,8 +231,9 @@ const $=id=>document.getElementById(id);
 const modal=$("modal"), app=$("app"), offline=$("offline");
 
 function showModal(){
-  modal.classList.remove("hidden");
-  fetchFX();
+  const raw=localStorage.getItem(KEY);
+  if(raw){try{const c=JSON.parse(raw); $("fStorage").value=c.storage||"64 GB"; $("fType").value=c.type||"PIN"; $("fLength").value=c.length||""; $("fContains").value=c.contains||""; $("fTime").value=c.time||""; $("fPrice").value=c.price||""; $("fHeadline").value=c.headline||"Password Recovery"; $("fOnline").checked=c.online!==false;}catch(e){}}
+  modal.classList.remove("hidden"); fetchFX();
 }
 function hideModal(){modal.classList.add("hidden")}
 function load(){
@@ -268,6 +272,7 @@ function render(c){
   $("storage").textContent=c.storage;
   $("type").textContent=c.type;
   $("length").textContent=c.length;
+  $("contains").textContent=c.contains || "—";
   $("time").textContent=c.time;
   $("topStatus").innerHTML='<span class="dot"></span><span>Server Online</span>';
 }
@@ -291,7 +296,7 @@ $("form").addEventListener("submit",e=>{
   e.preventDefault();
   const c={
     storage:$("fStorage").value,type:$("fType").value,length:$("fLength").value.trim(),
-    time:$("fTime").value.trim(),price:$("fPrice").value,headline:$("fHeadline").value.trim(),
+    contains:$("fContains").value.trim(),time:$("fTime").value.trim(),price:$("fPrice").value,headline:$("fHeadline").value.trim(),
     online:$("fOnline").checked
   };
   localStorage.setItem(KEY,JSON.stringify(c));hideModal();load();
