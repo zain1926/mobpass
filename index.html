@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#05070a">
+<title>Recovery Service Console</title>
+<style>
+:root{
+  --bg:#030507;--panel:rgba(8,12,17,.88);--line:rgba(0,255,170,.16);
+  --green:#00ffae;--green2:#00c98b;--red:#ff365f;--text:#e9fff7;--muted:#78948b;
+  --shadow:0 0 35px rgba(0,255,170,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif}
+body{overflow-x:hidden}
+body:before{
+ content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;
+ background-image:linear-gradient(rgba(0,255,170,.035) 1px,transparent 1px),
+ linear-gradient(90deg,rgba(0,255,170,.035) 1px,transparent 1px);
+ background-size:34px 34px;
+ mask-image:linear-gradient(to bottom,#000,transparent);
+}
+body:after{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:20;
+ background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.018) 4px);
+}
+.hidden{display:none!important}
+.offline-screen{
+ min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;
+ padding:24px;animation:fade .7s ease;
+}
+.offline-screen h1{
+ margin:0;font-size:clamp(46px,11vw,130px);letter-spacing:.08em;font-weight:900;
+ color:#dcebe7;text-shadow:0 0 24px rgba(255,255,255,.08);
+}
+.offline-screen p{color:#647b74;letter-spacing:.3em;font-size:11px;margin-top:16px}
+.app{min-height:100vh;position:relative}
+.topbar{
+ height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;
+ padding:0 22px;background:rgba(3,5,7,.88);backdrop-filter:blur(12px);position:sticky;top:0;z-index:10
+}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.16em;font-size:12px}
+.logo{width:32px;height:32px;border:1px solid var(--green);display:grid;place-items:center;color:var(--green);box-shadow:0 0 18px rgba(0,255,170,.2)}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.13em}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);animation:pulse 1.7s infinite}
+.off .dot{background:var(--red);box-shadow:0 0 12px var(--red)}
+main{max-width:1180px;margin:auto;padding:34px 18px 70px}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:22px;align-items:stretch}
+.card{
+ background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
+ position:relative;overflow:hidden
+}
+.card:before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--green),transparent);opacity:.7}
+.hero-main{padding:35px}
+.kicker{font-size:10px;color:var(--green);letter-spacing:.28em;text-transform:uppercase;margin-bottom:16px}
+h2{font-size:clamp(29px,4vw,54px);line-height:1.02;margin:0 0 17px;font-weight:900}
+.sub{color:#7e9891;max-width:650px;line-height:1.7;font-size:13px}
+.price-box{margin-top:28px;display:flex;align-items:end;gap:10px}
+.price{font-size:clamp(40px,6vw,74px);font-weight:900;letter-spacing:-.04em;color:var(--green);text-shadow:0 0 24px rgba(0,255,170,.18)}
+.currency{font-size:12px;color:var(--muted);padding-bottom:12px}
+.scan{
+ min-height:260px;padding:24px;display:flex;align-items:center;justify-content:center;position:relative;
+ background:radial-gradient(circle at center,rgba(0,255,170,.07),transparent 62%)
+}
+.radar{width:210px;height:210px;border:1px solid rgba(0,255,170,.24);border-radius:50%;position:relative}
+.radar:before,.radar:after{content:"";position:absolute;inset:13%;border:1px solid rgba(0,255,170,.12);border-radius:50%}
+.radar:after{inset:30%}
+.radar .line{position:absolute;left:50%;top:50%;width:50%;height:1px;transform-origin:left;background:linear-gradient(90deg,var(--green),transparent);animation:spin 3s linear infinite}
+.radar .cross1,.radar .cross2{position:absolute;background:rgba(0,255,170,.12)}
+.cross1{height:100%;width:1px;left:50%}.cross2{width:100%;height:1px;top:50%}
+.target{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:9px;letter-spacing:.2em;color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+.metric{padding:18px}.metric small{display:block;color:#607a72;font-size:9px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:10px}
+.metric strong{font-size:20px}.green{color:var(--green)}
+.details{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
+.detail{padding:19px}.detail label{display:block;color:#5f7770;font-size:9px;text-transform:uppercase;letter-spacing:.18em;margin-bottom:8px}.detail b{font-size:15px}
+.console{margin-top:22px;padding:20px}
+.console-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.console-title{font-size:10px;color:var(--green);letter-spacing:.2em;text-transform:uppercase}
+.terminal{height:145px;background:#020403;border:1px solid rgba(0,255,170,.10);border-radius:8px;padding:14px;overflow:hidden;font:11px/1.75 Consolas,monospace;color:#5edcb6}
+.cursor{display:inline-block;width:6px;height:12px;background:var(--green);vertical-align:-2px;animation:blink .8s infinite}
+.settings-btn{
+ position:fixed;right:12px;bottom:12px;z-index:30;width:30px;height:30px;border-radius:50%;
+ border:1px solid rgba(0,255,170,.16);background:rgba(4,8,10,.7);color:#355b51;font-size:12px;cursor:pointer
+}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px}
+.form-card{width:min(700px,100%);max-height:94vh;overflow:auto;padding:26px;border:1px solid rgba(0,255,170,.25);background:#070b0d;border-radius:14px;box-shadow:0 0 70px rgba(0,255,170,.12)}
+.form-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:22px}
+.form-head h3{margin:0;font-size:23px}.form-head p{margin:7px 0 0;color:#668078;font-size:11px}
+.close{border:0;background:transparent;color:#67817a;font-size:25px;cursor:pointer}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field.full{grid-column:1/-1}
+.field label{font-size:9px;text-transform:uppercase;letter-spacing:.18em;color:#668078}
+input,select{
+ width:100%;background:#030506;border:1px solid rgba(0,255,170,.14);color:#dffff4;border-radius:7px;padding:12px;
+ outline:none;font-size:13px
+}
+input:focus,select:focus{border-color:rgba(0,255,170,.6);box-shadow:0 0 0 3px rgba(0,255,170,.05)}
+.switch-row{display:flex;align-items:center;justify-content:space-between;border:1px solid rgba(0,255,170,.12);padding:13px;border-radius:8px;background:#030506}
+.switch{position:relative;width:47px;height:25px}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;border-radius:30px;background:#1a2523;cursor:pointer;transition:.25s}.slider:before{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;border-radius:50%;background:#6b7d78;transition:.25s}.switch input:checked+.slider{background:rgba(0,255,170,.2);box-shadow:0 0 15px rgba(0,255,170,.15)}.switch input:checked+.slider:before{transform:translateX(22px);background:var(--green)}
+.actions{display:flex;gap:10px;margin-top:19px}
+button.primary{flex:1;padding:13px;border:1px solid var(--green);background:var(--green);color:#00150e;font-weight:900;border-radius:7px;cursor:pointer;letter-spacing:.08em}
+button.secondary{padding:13px 16px;border:1px solid rgba(255,255,255,.1);background:#0c1112;color:#91a59f;border-radius:7px;cursor:pointer}
+@keyframes spin{to{transform:rotate(360deg)}} @keyframes pulse{50%{opacity:.35}} @keyframes blink{50%{opacity:0}} @keyframes fade{from{opacity:0}to{opacity:1}}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.scan{min-height:220px}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){main{padding:20px 12px 55px}.hero-main{padding:24px}.details{grid-template-columns:1fr}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.topbar{padding:0 13px}.brand{font-size:10px}.grid{gap:8px}.metric{padding:14px}}
+</style>
+</head>
+<body>
+
+<div id="offline" class="offline-screen hidden">
+  <div>
+    <h1>SERVER OFFLINE</h1>
+    <p>RECOVERY SERVICE TEMPORARILY UNAVAILABLE</p>
+  </div>
+</div>
+
+<div id="app" class="app hidden">
+  <header class="topbar">
+    <div class="brand"><div class="logo">RX</div> RECOVERY SERVICE CONSOLE</div>
+    <div id="topStatus" class="status"><span class="dot"></span><span>Server Online</span></div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="card hero-main">
+        <div class="kicker">Secure Service Estimate</div>
+        <h2 id="headline">Password Recovery</h2>
+        <div class="sub">A private recovery service estimate generated for this device configuration. Storage, credential type, length and required service window are shown below.</div>
+        <div class="price-box" style="min-height:32px">
+          <div style="font-size:10px;color:#49645c;letter-spacing:.18em;text-transform:uppercase">SECURE SERVICE ESTIMATE</div>
+        </div>
+      </div>
+      <div class="card scan">
+        <div class="radar">
+          <div class="cross1"></div><div class="cross2"></div><div class="line"></div>
+          <div class="target">SECURE<br>CONSOLE</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card metric"><small>Storage</small><strong id="storage">—</strong></div>
+      <div class="card metric"><small>Password Type</small><strong id="type">—</strong></div>
+      <div class="card metric"><small>Length</small><strong id="length">—</strong></div>
+      <div class="card metric"><small>Required Time</small><strong id="time">—</strong></div>
+      <div class="card metric"><small>Service Rate</small><strong id="rateUSD" class="green">$ —</strong><div id="ratePKR" style="margin-top:6px;color:#829a93;font-size:12px">PKR —</div><div style="margin-top:7px;color:#536c65;font-size:8px;line-height:1.4">Daily currency rate ke hisab se rate up/down ho sakta hai.</div></div>
+    </section>
+
+    <section class="details">
+      <div class="card detail"><label>Service Mode</label><b id="mode">Password Recovery</b></div>
+      <div class="card detail"><label>Processing Status</label><b class="green">READY FOR SERVICE</b></div>
+    </section>
+
+    <section class="card console">
+      <div class="console-head"><div class="console-title">Service Console</div><div class="status"><span class="dot"></span>Live</div></div>
+      <div class="terminal" id="terminal"></div>
+    </section>
+  </main>
+</div>
+
+<button id="settings" class="settings-btn" title="Settings">⚙</button>
+
+<div id="modal" class="modal hidden">
+  <div class="form-card">
+    <div class="form-head">
+      <div><h3>Service Configuration</h3><p>Set the exact values you want displayed on the client-facing screen.</p></div>
+      <button class="close" id="close">×</button>
+    </div>
+    <form id="form">
+      <div class="fields">
+        <div class="field">
+          <label>Storage Size</label>
+          <select id="fStorage" required>
+            <option>64 GB</option><option>128 GB</option><option>256 GB</option><option>512 GB</option><option>1 TB</option><option>Custom</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Password Type</label>
+          <select id="fType" required>
+            <option>PIN</option><option>Pattern</option><option>Password</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Password Length</label>
+          <input id="fLength" type="text" placeholder="e.g. 4 digits / 8 chars / 9 nodes" required>
+        </div>
+        <div class="field">
+          <label>Required Time</label>
+          <input id="fTime" type="text" placeholder="e.g. 4 hours" required>
+        </div>
+        <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <label>Service Rate (USD)</label>
+            <span id="pkrPreview" style="font-size:9px;color:var(--green);letter-spacing:.04em">≈ PKR —</span>
+          </div>
+          <input id="fPrice" type="number" min="0" step="0.01" placeholder="e.g. 35" required>
+        </div>
+        <div class="field">
+          <label>Headline</label>
+          <input id="fHeadline" value="Password Recovery" required>
+        </div>
+        <div class="field full">
+          <div style="display:flex;justify-content:space-between;align-items:center;color:#607a72;font-size:9px;letter-spacing:.12em;text-transform:uppercase">
+            <span>Currency Conversion</span><span id="fxStatus" style="color:var(--green)">Fetching current USD → PKR rate…</span>
+          </div>
+        </div>
+        <div class="field full">
+          <div class="switch-row">
+            <div><strong>Server Status</strong><div style="color:#607a72;font-size:10px;margin-top:4px">Offline mode hides all service details.</div></div>
+            <label class="switch"><input id="fOnline" type="checkbox" checked><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="secondary" type="button" id="clear">Clear Saved Data</button>
+        <button class="primary" type="submit">SAVE & OPEN CONSOLE</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const KEY="recovery_service_config_v1";
+const $=id=>document.getElementById(id);
+const modal=$("modal"), app=$("app"), offline=$("offline");
+
+function showModal(){
+  modal.classList.remove("hidden");
+  fetchFX();
+}
+function hideModal(){modal.classList.add("hidden")}
+function load(){
+  const raw=localStorage.getItem(KEY);
+  if(!raw){ app.classList.add("hidden"); offline.classList.add("hidden"); showModal(); return; }
+  try{
+    const c=JSON.parse(raw);
+    if(!c.online){app.classList.add("hidden");offline.classList.remove("hidden");return}
+    offline.classList.add("hidden");app.classList.remove("hidden");render(c);runTerminal(c);
+  }catch(e){localStorage.removeItem(KEY);showModal()}
+}
+let fxRate = 280;
+async function fetchFX(){
+  try{
+    const r=await fetch("https://open.er-api.com/v6/latest/USD");
+    const j=await r.json();
+    if(j && j.rates && j.rates.PKR) fxRate=Number(j.rates.PKR);
+    $("fxStatus").textContent="Live USD → PKR: "+fxRate.toFixed(2);
+  }catch(e){
+    const cached=Number(localStorage.getItem("usd_pkr_rate"));
+    if(cached>0) fxRate=cached;
+    $("fxStatus").textContent="USD → PKR: "+fxRate.toFixed(2)+" (fallback)";
+  }
+  localStorage.setItem("usd_pkr_rate",fxRate);
+  updatePreview();
+}
+function updatePreview(){
+  const usd=Number($("fPrice").value||0);
+  $("pkrPreview").textContent="≈ PKR "+Math.round(usd*fxRate).toLocaleString("en-PK");
+}
+function render(c){
+  $("headline").textContent=c.headline||"Password Recovery";
+  const usd=Number(c.price||0), pkr=Math.round(usd*fxRate);
+  $("rateUSD").textContent="$ "+usd.toFixed(2);
+  $("ratePKR").textContent="PKR "+pkr.toLocaleString("en-PK");
+  $("storage").textContent=c.storage;
+  $("type").textContent=c.type;
+  $("length").textContent=c.length;
+  $("time").textContent=c.time;
+  $("topStatus").innerHTML='<span class="dot"></span><span>Server Online</span>';
+}
+function runTerminal(c){
+  const lines=[
+    "[SYSTEM] secure recovery service console initialized",
+    "[DEVICE] storage profile: "+c.storage,
+    "[AUTH] credential type: "+c.type,
+    "[AUTH] configured length: "+c.length,
+    "[TIME] estimated service window: "+c.time,
+    "[STATUS] service slot ready",
+    "[NOTE] client-facing estimate generated successfully"
+  ];
+  let i=0;
+  $("terminal").innerHTML="";
+  const tick=()=>{if(i>=lines.length)return; $("terminal").innerHTML+=lines[i]+"<br>";i++;setTimeout(tick,380)};
+  tick();
+}
+$("fPrice").addEventListener("input",updatePreview);
+$("form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const c={
+    storage:$("fStorage").value,type:$("fType").value,length:$("fLength").value.trim(),
+    time:$("fTime").value.trim(),price:$("fPrice").value,headline:$("fHeadline").value.trim(),
+    online:$("fOnline").checked
+  };
+  localStorage.setItem(KEY,JSON.stringify(c));hideModal();load();
+});
+$("close").onclick=()=>{hideModal(); if(!localStorage.getItem(KEY)) offline.classList.remove("hidden")};
+$("settings").onclick=showModal;
+$("clear").onclick=()=>{
+  localStorage.removeItem(KEY);
+  hideModal();
+  location.reload();
+};
+load();
+</script>
+</body>
+</html>
